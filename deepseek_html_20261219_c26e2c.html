@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌱 Растущий росток — Сад</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 10%, #1e3a2b, #08140c 80%);
+    color: #e8f5e9; padding: 10px;
+  }
+  .app {
+    background: rgba(20, 45, 30, 0.9); backdrop-filter: blur(10px);
+    border: 1px solid #2e7d52; border-radius: 22px; padding: 16px;
+    width: min(540px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    max-height: 96vh; display: flex; flex-direction: column;
+  }
+  h1 { margin: 0 0 4px; font-size: 18px; text-align: center; color: #a5d6a7; }
+  .subtitle { text-align: center; font-size: 10px; color: #6aa17a; margin-bottom: 10px; }
+
+  .top-stats { display: flex; gap: 6px; margin-bottom: 8px; }
+  .stat-chip {
+    flex: 1; background: #102a1c; border: 1px solid #1f4a33; border-radius: 10px;
+    padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+    font-weight: 700; font-size: 14px; justify-content: center;
+  }
+  .stat-chip .lbl { font-size: 13px; }
+  .stat-chip .val { font-size: 14px; color: #c8e6c9; }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+  .tab {
+    padding: 7px 2px; border-radius: 9px; border: 1px solid #2e7d52;
+    background: #173a26; color: #81c784; font-weight: 700; font-size: 16px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .tab:hover { filter: brightness(1.15); }
+  .tab.active { background: linear-gradient(135deg, #43a047, #2e7d32); color: #fff; border-color: #66bb6a; }
+
+  .tab-content { display: none; overflow-y: auto; flex: 1; min-height: 0; padding-right: 4px; }
+  .tab-content.active { display: block; }
+
+  /* Bet bar */
+  .bet-bar {
+    display: flex; align-items: center; gap: 6px; background: #102a1c;
+    border: 1px solid #1f4a33; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  .bet-bar .lbl { font-size: 10px; color: #6aa17a; text-transform: uppercase; }
+  .bet-bar .val { font-size: 16px; font-weight: 700; color: #c8e6c9; flex: 1; text-align: center; }
+  .bet-bar button {
+    width: 38px; padding: 6px 0; border-radius: 8px; border: 1px solid #2e7d52;
+    background: #1f4a33; color: #a5d6a7; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .bet-bar button:hover:not(:disabled) { filter: brightness(1.2); }
+  .bet-bar button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .global-actions { display: flex; gap: 6px; margin-bottom: 10px; }
+  .global-actions button {
+    flex: 1; padding: 9px; border-radius: 10px; border: none;
+    font-weight: 700; font-size: 12px; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #43a047, #2e7d32);
+    transition: filter 0.2s;
+  }
+  .global-actions button.alt { background: linear-gradient(135deg, #ffb300, #f57c00); }
+  .global-actions button:hover:not(:disabled) { filter: brightness(1.1); }
+  .global-actions button:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+
+  /* Plot card */
+  .plot-card {
+    background: #102a1c; border: 1px solid #1f4a33; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px; transition: border-color 0.2s;
+  }
+  .plot-card.active { border-color: #66bb6a; }
+  .plot-card.wilted { border-color: #a14444; }
+  .plot-card.locked { opacity: 0.65; }
+
+  .plot-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+  }
+  .plot-title { font-size: 12px; font-weight: 700; color: #81c784; text-transform: uppercase; letter-spacing: 0.5px; }
+  .plot-event { font-size: 11px; color: #ffd54f; }
+
+  .plot-body { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .plot-emoji { font-size: 40px; line-height: 1; transition: font-size 0.2s; }
+  .plot-details { flex: 1; min-width: 0; }
+  .plot-stage { font-size: 12px; font-weight: 600; color: #c8e6c9; }
+  .plot-mult { font-size: 15px; font-weight: 700; color: #ffd54f; }
+  .plot-wilt { font-size: 10px; color: #ef9a9a; }
+
+  .plot-progress { height: 5px; background: #1f4a33; border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+  .plot-progress-fill { height: 100%; background: linear-gradient(90deg, #66bb6a, #ffb300); transition: width 0.3s; }
+
+  .plot-btn {
+    width: 100%; padding: 9px; border-radius: 10px; border: none;
+    font-weight: 700; font-size: 13px; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #43a047, #2e7d32);
+    transition: transform 0.1s, filter 0.2s;
+  }
+  .plot-btn:hover { filter: brightness(1.1); }
+  .plot-btn:active { transform: scale(0.97); }
+  .plot-btn.harvest { background: linear-gradient(135deg, #ffb300, #f57c00); }
+  .plot-btn.unlock { background: linear-gradient(135deg, #5c6bc0, #3949ab); }
+  .plot-btn:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+
+  /* Cards for other tabs */
+  .card {
+    background: #102a1c; border: 1px solid #1f4a33; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .card-title { font-weight: 700; font-size: 13px; color: #c8e6c9; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .card-desc { font-size: 11px; color: #81c784; margin-bottom: 6px; line-height: 1.4; }
+
+  .skill-lvl { display: flex; gap: 3px; margin-bottom: 6px; }
+  .lvl-dot { width: 16px; height: 5px; border-radius: 3px; background: #1f4a33; }
+  .lvl-dot.filled { background: #66bb6a; }
+  .skill-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .skill-effect { font-size: 11px; color: #ffd54f; margin-bottom: 6px; }
+
+  .btn-small {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid #2e7d52;
+    background: #1f4a33; color: #a5d6a7; font-weight: 700; font-size: 11px; cursor: pointer;
+    transition: filter 0.2s; white-space: nowrap;
+  }
+  .btn-small:hover:not(:disabled) { filter: brightness(1.2); }
+  .btn-small:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-small.buy { background: linear-gradient(135deg, #43a047, #2e7d32); color: #fff; border: none; }
+  .btn-small.claim { background: linear-gradient(135deg, #ffb300, #f57c00); color: #fff; border: none; }
+
+  .quest-progress { height: 5px; border-radius: 3px; background: #1f4a33; overflow: hidden; margin-bottom: 5px; }
+  .quest-progress > div { height: 100%; background: linear-gradient(90deg, #66bb6a, #43a047); transition: width 0.3s; }
+  .quest-progress.done > div { background: linear-gradient(90deg, #ffb300, #f57c00); }
+  .reward-badge { background: #1f4a33; border-radius: 5px; padding: 2px 6px; color: #ffd54f; font-size: 10px; margin-right: 4px; }
+
+  .plant-preview { font-size: 20px; letter-spacing: 2px; margin: 4px 0 8px; }
+  .plant-stats { display: flex; gap: 10px; font-size: 11px; color: #81c784; margin-bottom: 6px; flex-wrap: wrap; }
+  .rarity-badge {
+    font-size: 9px; font-weight: 800; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .rarity-common { background: #4a4a4a; color: #ddd; }
+  .rarity-uncommon { background: #2e7d32; color: #c8e6c9; }
+  .rarity-rare { background: #1565c0; color: #bbdefb; }
+  .rarity-epic { background: #6a1b9a; color: #e1bee7; }
+  .rarity-legendary { background: #b71c1c; color: #ffcdd2; }
+  .plant-locked { opacity: 0.5; }
+  .plant-active { border-color: #66bb6a; box-shadow: 0 0 0 2px rgba(102,187,106,0.3); }
+
+  /* Achievements */
+  .ach-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .ach-card {
+    background: #102a1c; border: 1px solid #1f4a33; border-radius: 10px;
+    padding: 8px; display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .ach-card.unlocked { border-color: #ffb300; background: rgba(255,179,0,0.1); }
+  .ach-card.locked { opacity: 0.45; filter: grayscale(0.8); }
+  .ach-icon { font-size: 22px; }
+  .ach-name { font-size: 11px; font-weight: 700; color: #c8e6c9; }
+  .ach-desc { font-size: 9px; color: #81c784; }
+
+  /* Prestige */
+  .prestige-box {
+    background: linear-gradient(135deg, #1a0d2e, #2d1b4e);
+    border: 1px solid #6a1b9a; border-radius: 16px; padding: 16px; text-align: center;
+    margin-bottom: 12px;
+  }
+  .prestige-title { font-size: 16px; font-weight: 800; color: #e1bee7; margin-bottom: 6px; }
+  .prestige-num { font-size: 32px; font-weight: 800; color: #ffd54f; margin: 8px 0; }
+  .prestige-info { font-size: 11px; color: #ce93d8; line-height: 1.5; margin-bottom: 10px; }
+  .btn-prestige {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    font-weight: 800; font-size: 15px; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #8e24aa, #6a1b9a);
+    transition: filter 0.2s;
+  }
+  .btn-prestige:hover:not(:disabled) { filter: brightness(1.15); }
+  .btn-prestige:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.6); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1f4a33; color: #e8f5e9; padding: 12px 20px; border-radius: 12px;
+    border: 1px solid #66bb6a; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 1000;
+    opacity: 0; transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none; max-width: 80vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
+  .toast.gold { border-color: #ffb300; color: #ffd54f; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🌱 Растущий росток</h1>
+  <div class="subtitle">Посади · успей собрать · прокачайся · престигни</div>
+
+  <div class="top-stats">
+    <div class="stat-chip"><span class="lbl">💰</span><span class="val" id="balance">1000</span></div>
+    <div class="stat-chip"><span class="lbl">🌿</span><span class="val" id="seeds">0</span></div>
+    <div class="stat-chip"><span class="lbl">⭐</span><span class="val" id="prestigePts">0</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="garden">🌱</button>
+    <button class="tab" data-tab="skills">🌿</button>
+    <button class="tab" data-tab="goals">🎯</button>
+    <button class="tab" data-tab="plants">🌸</button>
+    <button class="tab" data-tab="prestige">⭐</button>
+  </div>
+
+  <div class="tab-content active" id="tab-garden">
+    <div class="bet-bar">
+      <button data-bet="-50">−50</button>
+      <button data-bet="-10">−10</button>
+      <span class="lbl" style="flex:0;">Ставка</span>
+      <span class="val" id="betDisplay">100</span>
+      <button data-bet="+10">+10</button>
+      <button data-bet="+50">+50</button>
+    </div>
+    <div class="global-actions">
+      <button id="plantAllBtn">🌱 Посадить всё</button>
+      <button id="harvestAllBtn" class="alt">💰 Собрать всё</button>
+    </div>
+    <div id="plotsContainer"></div>
+  </div>
+
+  <div class="tab-content" id="tab-skills"><div id="skillsList"></div></div>
+  <div class="tab-content" id="tab-goals">
+    <div id="questsList"></div>
+    <div style="font-size:12px;color:#81c784;margin:14px 0 8px;text-transform:uppercase;letter-spacing:1px;">🏆 Достижения</div>
+    <div class="ach-grid" id="achievementsList"></div>
+  </div>
+  <div class="tab-content" id="tab-plants"><div id="plantsList"></div></div>
+  <div class="tab-content" id="tab-prestige"><div id="prestigeBox"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIG ================= */
+const TICK_MS = 1000;
+const START_BALANCE = 1000;
+const MIN_BET = 10;
+const PRESTIGE_THRESHOLD = 5000;
+const PRESTIGE_DIVISOR = 2000;
+const MAX_PLOTS = 4;
+const PLOT_COSTS = [0, 500, 1500, 3000];
+
+const PLANTS = {
+  common: {
+    name: 'Обычное растение', rarity: 'common', rarityName: 'Обычное', cost: 0,
+    emoji:   ['🌰','🌱','🌿','🪴','🌸','🍎','🌳','🌻'],
+    stages:  ['Семечко','Росток','Проросток','Кустик','Цветение','Плод','Деревце','Легенда'],
+    mults:   [1, 1.25, 1.6, 2.1, 2.8, 3.8, 5.5, 8],
+    wilt:    [0.15, 0.22, 0.28, 0.35, 0.42, 0.48, 0.55],
+  },
+  berry: {
+    name: 'Ягодный куст', rarity: 'uncommon', rarityName: 'Необычное', cost: 100,
+    emoji:   ['🌱','🌿','🍀','🌸','🍓','🍒','🍇','🌺'],
+    stages:  ['Росток','Проросток','Клевер','Цветение','Земляника','Вишня','Виноград','Легенда'],
+    mults:   [1, 1.35, 1.8, 2.5, 3.4, 4.6, 6.5, 10],
+    wilt:    [0.18, 0.26, 0.32, 0.40, 0.46, 0.52, 0.58],
+  },
+  flower: {
+    name: 'Цветок', rarity: 'rare', rarityName: 'Редкое', cost: 300,
+    emoji:   ['🌰','🌱','🌿','🌷','🌹','🌺','🪷','🌻'],
+    stages:  ['Семечко','Росток','Проросток','Тюльпан','Роза','Гибискус','Лотос','Легенда'],
+    mults:   [1, 1.5, 2.0, 2.8, 3.8, 5.5, 7.5, 12],
+    wilt:    [0.20, 0.28, 0.35, 0.42, 0.50, 0.56, 0.62],
+  },
+  tree: {
+    name: 'Древо жизни', rarity: 'epic', rarityName: 'Эпическое', cost: 1000,
+    emoji:   ['🌰','🌱','🌿','🪴','🌳','🌲','🌴','🌳'],
+    stages:  ['Семя','Росток','Проросток','Саженец','Дубок','Секвойя','Пальма','Древо жизни'],
+    mults:   [1, 1.7, 2.4, 3.4, 4.8, 7.0, 10, 15],
+    wilt:    [0.25, 0.32, 0.40, 0.48, 0.55, 0.62, 0.68],
+  },
+  mushroom: {
+    name: 'Грибница', rarity: 'epic', rarityName: 'Эпическое', cost: 3000,
+    emoji:   ['🍄','🌰','🌱','🍄','🌿','🍄','🌳','🍄'],
+    stages:  ['Спора','Проросток','Мицелий','Малый гриб','Колония','Гигантский гриб','Древо-гриб','Легенда'],
+    mults:   [1, 1.4, 2.1, 3.0, 4.5, 6.5, 9.0, 14],
+    wilt:    [0.22, 0.30, 0.38, 0.46, 0.54, 0.60, 0.66],
+  },
+  mythic: {
+    name: 'Мифическое древо', rarity: 'legendary', rarityName: 'Легендарное', cost: 10000,
+    emoji:   ['💎','🌰','🌱','🌿','🌸','🍇','🌳','🌟'],
+    stages:  ['Кристалл','Семя','Росток','Проросток','Цветение','Плод','Древо','Легенда'],
+    mults:   [1, 1.6, 2.4, 3.6, 5.2, 7.5, 11, 17],
+    wilt:    [0.28, 0.36, 0.44, 0.52, 0.60, 0.66, 0.72],
+  },
+};
+
+const EVENTS = {
+  rain:    { name: 'Дождь',         emoji: '🌧️', mult: 1.3,  wilt: 0.9  },
+  drought: { name: 'Засуха',        emoji: '☀️', mult: 1.5,  wilt: 1.15 },
+  pest:    { name: 'Вредители',     emoji: '🐛', mult: 1.0,  wilt: 1.3  },
+  blossom: { name: 'Цветение',      emoji: '🌸', mult: 1.5,  wilt: 1.0  },
+  starry:  { name: 'Звёздная ночь', emoji: '⭐', mult: 1.0,  wilt: 1.0, seeds: 2.0 },
+  luck:    { name: 'Удача',         emoji: '🍀', mult: 1.0,  wilt: 0.8  },
+};
+const EVENT_IDS = Object.keys(EVENTS);
+
+const SKILLS = [
+  { id: 'hardiness', name: 'Стойкость', icon: '🛡️', desc: '−8% к шансу увядания за уровень.', max: 3, costs: [30, 60, 120], effectLabel: l => `−${l*8}% к увяданию` },
+  { id: 'yield', name: 'Урожайность', icon: '📈', desc: '+15% к множителю за уровень.', max: 3, costs: [40, 80, 160], effectLabel: l => `+${l*15}% к множителю` },
+  { id: 'selection', name: 'Селекция', icon: '🧬', desc: '+20% к семенам за уровень.', max: 3, costs: [25, 50, 100], effectLabel: l => `+${l*20}% к семенам` },
+  { id: 'insurance', name: 'Страховка', icon: '🍀', desc: 'Один раз за раунд спасает от увядания.', max: 1, costs: [150], effectLabel: l => l ? '✅ Активна' : '❌ Не активна' },
+  { id: 'intuition', name: 'Интуиция', icon: '👁️', desc: 'Показывает шанс увядания.', max: 1, costs: [100], effectLabel: l => l ? '✅ Активна' : '❌ Не активна' },
+  { id: 'speed', name: 'Скорость роста', icon: '⚡', desc: '−10% ко времени роста за уровень.', max: 3, costs: [80, 160, 320], effectLabel: l => `−${l*10}% времени` },
+  { id: 'autoHarvest', name: 'Автосбор', icon: '⚙️', desc: 'Автоматически собирает урожай на максимуме.', max: 1, costs: [200], effectLabel: l => l ? '✅ Активен' : '❌ Не активен' },
+  { id: 'autoPlant', name: 'Автопосадка', icon: '🤖', desc: 'Автоматически сажает после сбора.', max: 1, costs: [400], effectLabel: l => l ? '✅ Активна' : '❌ Не активна' },
+];
+
+const QUESTS = [
+  { id: 'h1',   name: 'Первый урожай',      desc: 'Соберите урожай 1 раз',            key: 'totalHarvests',    target: 1,     reward: { seeds: 15 } },
+  { id: 'h10',  name: 'Юный садовод',       desc: 'Соберите урожай 10 раз',           key: 'totalHarvests',    target: 10,    reward: { seeds: 50 } },
+  { id: 'h50',  name: 'Опытный садовод',    desc: 'Соберите урожай 50 раз',           key: 'totalHarvests',    target: 50,    reward: { seeds: 150 } },
+  { id: 'h200', name: 'Мастер сада',        desc: 'Соберите урожай 200 раз',          key: 'totalHarvests',    target: 200,   reward: { seeds: 500 } },
+  { id: 'm3',   name: 'Щедрая земля',       desc: 'Множитель 3×',                     key: 'maxMultiplier',    target: 3,     reward: { seeds: 60 } },
+  { id: 'm5',   name: 'Богатый урожай',     desc: 'Множитель 5×',                     key: 'maxMultiplier',    target: 5,     reward: { seeds: 150 } },
+  { id: 'm10',  name: 'Легенда',            desc: 'Множитель 10×',                    key: 'maxMultiplier',    target: 10,    reward: { seeds: 400 } },
+  { id: 'e2k',  name: 'Золотой садовник',   desc: 'Заработайте 2000 монет',           key: 'totalEarned',      target: 2000,  reward: { seeds: 100, balance: 500 } },
+  { id: 'e10k', name: 'Миллионер',          desc: 'Заработайте 10000 монет',          key: 'totalEarned',      target: 10000, reward: { seeds: 300, balance: 2000 } },
+  { id: 'pu3',  name: 'Коллекционер',       desc: 'Откройте 3 растения',              key: 'plantUnlocks',     target: 3,     reward: { seeds: 200 } },
+  { id: 'pu5',  name: 'Селекционер',        desc: 'Откройте все растения',            key: 'plantUnlocks',     target: 5,     reward: { seeds: 600 } },
+  { id: 's1',   name: 'Первый шаг',         desc: 'Купите первую прокачку',           key: 'skillsPurchased',  target: 1,     reward: { seeds: 25 } },
+  { id: 's5',   name: 'Мастер-садовник',    desc: 'Купите 5 прокачек',                key: 'skillsPurchased',  target: 5,     reward: { seeds: 100 } },
+  { id: 's15',  name: 'Мастер-про',         desc: 'Купите 15 прокачек',               key: 'skillsPurchased',  target: 15,    reward: { seeds: 350 } },
+  { id: 'leg',  name: 'Легенда сада',       desc: 'Соберите урожай на макс. стадии',  key: 'legendsHarvested', target: 1,     reward: { seeds: 500 } },
+  { id: 'w5',   name: 'Не беда',            desc: 'Пусть 5 растений завянут',         key: 'totalWilted',      target: 5,     reward: { seeds: 40 } },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'a1',   icon: '🌱', name: 'Первый росток',    desc: '1 урожай',           check: s => s.stats.totalHarvests >= 1 },
+  { id: 'a2',   icon: '🌿', name: 'Садовод',          desc: '10 урожаев',         check: s => s.stats.totalHarvests >= 10 },
+  { id: 'a3',   icon: '🌳', name: 'Опытный',          desc: '100 урожаев',        check: s => s.stats.totalHarvests >= 100 },
+  { id: 'a4',   icon: '🌲', name: 'Мастер сада',      desc: '500 урожаев',        check: s => s.stats.totalHarvests >= 500 },
+  { id: 'a5',   icon: '💰', name: 'Первая тысяча',    desc: '1000 монет',         check: s => s.stats.totalEarned >= 1000 },
+  { id: 'a6',   icon: '💎', name: 'Миллионер',        desc: '10000 монет',        check: s => s.stats.totalEarned >= 10000 },
+  { id: 'a7',   icon: '📈', name: 'Множитель 3×',     desc: '3× урожай',          check: s => s.stats.maxMultiplier >= 3 },
+  { id: 'a8',   icon: '🚀', name: 'Множитель 5×',     desc: '5× урожай',          check: s => s.stats.maxMultiplier >= 5 },
+  { id: 'a9',   icon: '⭐', name: 'Множитель 10×',    desc: '10× урожай',         check: s => s.stats.maxMultiplier >= 10 },
+  { id: 'a10',  icon: '🌻', name: 'Легенда',          desc: 'Макс. стадия',       check: s => s.stats.legendsHarvested >= 1 },
+  { id: 'a11',  icon: '🥀', name: 'Неудачник',        desc: '10 увяданий',        check: s => s.stats.totalWilted >= 10 },
+  { id: 'a12',  icon: '🍀', name: 'Счастливчик',      desc: '5 страховок',        check: s => s.stats.insuranceUsed >= 5 },
+  { id: 'a13',  icon: '🧬', name: 'Селекционер',      desc: 'Все растения',       check: s => s.stats.plantUnlocks >= 5 },
+  { id: 'a14',  icon: '⚙️', name: 'Автоматизация',    desc: 'Автосбор',           check: s => s.skills.autoHarvest > 0 },
+  { id: 'a15',  icon: '🤖', name: 'Робот-садовник',   desc: 'Автопосадка',        check: s => s.skills.autoPlant > 0 },
+  { id: 'a16',  icon: '🌾', name: 'Все грядки',       desc: '4 грядки',           check: s => s.unlockedPlots >= 4 },
+  { id: 'a17',  icon: '⭐', name: 'Первый престиж',   desc: '1 престиж',          check: s => s.prestige >= 1 },
+  { id: 'a18',  icon: '🌟', name: 'Магнат',           desc: '5 престижей',        check: s => s.prestige >= 5 },
+  { id: 'a19',  icon: '👑', name: 'Легенда сада',     desc: '10 престижей',       check: s => s.prestige >= 10 },
+  { id: 'a20',  icon: '💯', name: 'Коллекционер',     desc: 'Все типы собраны',   check: s => s.stats.harvestedTypes.length >= 6 },
+  { id: 'a21',  icon: '🔥', name: 'Серия 7',          desc: '7 дней подряд',      check: s => s.daily.streak >= 7 },
+  { id: 'a22',  icon: '🏆', name: 'Мастер',           desc: 'Все навыки макс.',   check: s => SKILLS.every(sk => s.skills[sk.id] >= sk.max) },
+  { id: 'a23',  icon: '🎁', name: 'Богач',            desc: '10000 монет сразу',  check: s => s.balance >= 10000 },
+  { id: 'a24',  icon: '🎯', name: 'Целеустремлённый', desc: 'Все квесты',         check: s => QUESTS.every(q => s.quests[q.id] === 'claimed') },
+];
+
+/* ================= STATE ================= */
+function defaultPlot() {
+  return { planted: false, stage: 0, plantId: 'common', insuranceUsed: false, event: null };
+}
+function defaultState() {
+  const plots = [];
+  for (let i = 0; i < MAX_PLOTS; i++) plots.push(defaultPlot());
+  return {
+    balance: START_BALANCE, seeds: 0,
+    prestige: 0, prestigePoints: 0, runEarnings: 0,
+    unlockedPlots: 1,
+    plots,
+    unlockedPlants: ['common'],
+    skills: { hardiness: 0, yield: 0, selection: 0, insurance: 0, intuition: 0, speed: 0, autoHarvest: 0, autoPlant: 0 },
+    quests: {},
+    achievements: {},
+    stats: {
+      totalHarvests: 0, totalEarned: 0, totalWilted: 0, maxMultiplier: 0,
+      legendsHarvested: 0, skillsPurchased: 0, plantUnlocks: 0, insuranceUsed: 0,
+      harvestedTypes: [], totalSeeds: 0,
+    },
+    daily: { lastClaim: null, streak: 0 },
+  };
+}
+let state = defaultState();
+let bet = 100;
+let plotTimers = [null, null, null, null];
+let lastPlotEmoji = ['🪴', '🪴', '🪴', '🪴'];
+
+const $ = id => document.getElementById(id);
+
+function save() {
+  try {
+    const toSave = JSON.parse(JSON.stringify(state));
+    localStorage.setItem('plantMines3', JSON.stringify(toSave));
+  } catch(e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem('plantMines3');
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    const def = defaultState();
+    state = {
+      ...def, ...p,
+      skills: { ...def.skills, ...(p.skills || {}) },
+      stats:  { ...def.stats,  ...(p.stats  || {}) },
+      daily:  { ...def.daily,  ...(p.daily  || {}) },
+      quests: p.quests || {},
+      achievements: p.achievements || {},
+      plots: Array.isArray(p.plots) ? p.plots.map(pl => ({ ...defaultPlot(), ...pl })) : def.plots,
+    };
+    // Refund any in-progress plants on load
+    state.plots.forEach(pl => {
+      if (pl.planted) {
+        state.balance += bet;
+        pl.planted = false; pl.stage = 0; pl.event = null; pl.insuranceUsed = false;
+      }
+    });
+  } catch(e) {}
+}
+
+/* ================= HELPERS ================= */
+function currentPlant(plotIdx) { return PLANTS[state.plots[plotIdx].plantId]; }
+function prestigeMult() { return 1 + state.prestigePoints * 0.10; }
+function tickTime() { return Math.max(300, TICK_MS * Math.pow(0.9, state.skills.speed)); }
+
+function effectiveMult(plotIdx) {
+  const plot = state.plots[plotIdx];
+  const plant = PLANTS[plot.plantId];
+  if (!plant) return 1;
+  const base = plant.mults[plot.stage] ?? 1;
+  const skill = 1 + 0.15 * state.skills.yield;
+  const event = plot.event ? EVENTS[plot.event].mult : 1;
+  return base * skill * event * prestigeMult();
+}
+function effectiveWilt(plotIdx) {
+  const plot = state.plots[plotIdx];
+  const plant = PLANTS[plot.plantId];
+  if (!plant) return 0;
+  if (plot.stage >= plant.wilt.length) return 0;
+  const base = plant.wilt[plot.stage];
+  const skill = 1 - 0.08 * state.skills.hardiness;
+  const event = plot.event ? EVENTS[plot.event].wilt : 1;
+  return Math.max(0, base * skill * event);
+}
+function seedReward(coins, plotIdx) {
+  const plot = state.plots[plotIdx];
+  let s = Math.max(1, Math.floor(coins / 10));
+  s = Math.floor(s * (1 + 0.20 * state.skills.selection));
+  if (plot.event && EVENTS[plot.event].seeds) s = Math.floor(s * EVENTS[plot.event].seeds);
+  return s;
+}
+
+function toast(msg, gold = false) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (gold ? ' gold' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* ================= GAME LOGIC ================= */
+function rollEvent() {
+  if (Math.random() > 0.30) return null;
+  return EVENT_IDS[Math.floor(Math.random() * EVENT_IDS.length)];
+}
+
+function plantPlot(idx) {
+  const plot = state.plots[idx];
+  if (plot.planted) return;
+  if (state.balance < bet) { toast('Недостаточно монет для ставки'); return; }
+  state.balance -= bet;
+  plot.planted = true;
+  plot.stage = 0;
+  plot.insuranceUsed = false;
+  plot.event = rollEvent();
+  lastPlotEmoji[idx] = PLANTS[plot.plantId].emoji[0];
+  scheduleNext(idx);
+  save();
+  updateAll();
+  if (plot.event) {
+    toast(`${EVENTS[plot.event].emoji} ${EVENTS[plot.event].name} на грядке ${idx + 1}!`);
+  }
+}
+
+function scheduleNext(idx) {
+  const plot = state.plots[idx];
+  if (!plot.planted) return;
+  const plant = PLANTS[plot.plantId];
+  const maxStage = plant.emoji.length - 1;
+  if (plot.stage >= maxStage) {
+    if (state.skills.autoHarvest > 0) {
+      plotTimers[idx] = setTimeout(() => harvestPlot(idx, true), 400);
+    } else {
+      plotTimers[idx] = setTimeout(() => harvestPlot(idx, true), 1100);
+    }
+    return;
+  }
+  plotTimers[idx] = setTimeout(() => advancePlot(idx), tickTime());
+}
+
+function advancePlot(idx) {
+  const plot = state.plots[idx];
+  if (!plot.planted) return;
+  const plant = PLANTS[plot.plantId];
+  if (plot.stage >= plant.emoji.length - 1) return;
+
+  const wiltChance = effectiveWilt(idx);
+  if (Math.random() < wiltChance) {
+    if (state.skills.insurance > 0 && !plot.insuranceUsed) {
+      plot.insuranceUsed = true;
+      state.stats.insuranceUsed++;
+      toast(`🍀 Страховка спасла грядку ${idx + 1}!`);
+    } else {
+      wiltPlot(idx);
+      return;
+    }
+  }
+  plot.stage++;
+  lastPlotEmoji[idx] = plant.emoji[plot.stage];
+  save();
+  updatePlotCard(idx);
+  updateHeader();
+  scheduleNext(idx);
+}
+
+function wiltPlot(idx) {
+  clearTimeout(plotTimers[idx]);
+  const plot = state.plots[idx];
+  plot.planted = false;
+  plot.stage = 0;
+  plot.event = null;
+  plot.insuranceUsed = false;
+  lastPlotEmoji[idx] = '🥀';
+  state.stats.totalWilted++;
+  updateQuestsAndAchievements();
+  save();
+  updatePlotCard(idx);
+  updateHeader();
+  updateGoalsTab();
+  toast(`🥀 Грядка ${idx + 1}: растение завяло!`);
+}
+
+function harvestPlot(idx, auto = false) {
+  const plot = state.plots[idx];
+  if (!plot.planted) return;
+  clearTimeout(plotTimers[idx]);
+  const plant = PLANTS[plot.plantId];
+  const mult = effectiveMult(idx);
+  let coins = Math.round(bet * mult);
+  const isCrit = Math.random() < 0.10;
+  if (isCrit) coins *= 2;
+
+  const seeds = seedReward(coins, idx);
+  state.balance += coins;
+  state.seeds += seeds;
+  state.runEarnings += coins;
+
+  state.stats.totalHarvests++;
+  state.stats.totalEarned += coins;
+  state.stats.totalSeeds += seeds;
+  if (mult >= state.stats.maxMultiplier) state.stats.maxMultiplier = mult;
+  if (plot.stage === plant.emoji.length - 1) state.stats.legendsHarvested++;
+  if (!state.stats.harvestedTypes.includes(plot.plantId)) state.stats.harvestedTypes.push(plot.plantId);
+
+  lastPlotEmoji[idx] = plant.emoji[plot.stage];
+  plot.planted = false;
+  plot.stage = 0;
+  plot.event = null;
+  plot.insuranceUsed = false;
+
+  // auto-plant
+  if (state.skills.autoPlant > 0 && state.balance >= bet) {
+    setTimeout(() => plantPlot(idx), 80);
+  }
+
+  updateQuestsAndAchievements();
+  save();
+  updatePlotCard(idx);
+  updateHeader();
+  updateGoalsTab();
+
+  if (isCrit) toast(`💥 Критический урожай! +${coins} монет, +${seeds} 🌿`, true);
+}
+
+/* ================= QUESTS & ACHIEVEMENTS ================= */
+function updateQuestsAndAchievements() {
+  let changed = false;
+  for (const q of QUESTS) {
+    if (state.quests[q.id] === 'claimed' || state.quests[q.id] === 'claimable') continue;
+    const val = state.stats[q.key] || 0;
+    if (val >= q.target) { state.quests[q.id] = 'claimable'; changed = true; }
+  }
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements[a.id]) continue;
+    try {
+      if (a.check(state)) { state.achievements[a.id] = true; changed = true; toast(`🏆 Достижение: ${a.name}`); }
+    } catch(e) {}
+  }
+  return changed;
+}
+
+function claimQuest(id) {
+  const q = QUESTS.find(x => x.id === id);
+  if (!q || state.quests[id] !== 'claimable') return;
+  state.quests[id] = 'claimed';
+  if (q.reward.seeds) state.seeds += q.reward.seeds;
+  if (q.reward.balance) state.balance += q.reward.balance;
+  updateQuestsAndAchievements();
+  save();
+  updateHeader();
+  updateGoalsTab();
+  updateSkillsTab();
+  toast(`🎁 Квест «${q.name}» получен!`);
+}
+
+/* ================= SKILLS ================= */
+function buySkill(id) {
+  const sk = SKILLS.find(s => s.id === id);
+  const lvl = state.skills[id];
+  if (lvl >= sk.max) return;
+  const cost = sk.costs[lvl];
+  if (state.seeds < cost) return;
+  state.seeds -= cost;
+  state.skills[id] = lvl + 1;
+  state.stats.skillsPurchased++;
+  updateQuestsAndAchievements();
+  save();
+  updateHeader();
+  updateSkillsTab();
+  updateGoalsTab();
+  updateAllPlotCards();
+}
+
+/* ================= PLANTS ================= */
+function unlockPlant(id) {
+  const p = PLANTS[id];
+  if (!p || state.unlockedPlants.includes(id)) return;
+  if (state.seeds < p.cost) return;
+  state.seeds -= p.cost;
+  state.unlockedPlants.push(id);
+  state.stats.plantUnlocks++;
+  updateQuestsAndAchievements();
+  save();
+  updateHeader();
+  updatePlantsTab();
+  updateGoalsTab();
+  toast(`🌸 Открыто: ${p.name}!`);
+}
+
+function selectPlant(id, plotIdx) {
+  if (!state.unlockedPlants.includes(id)) return;
+  if (state.plots[plotIdx].planted) return;
+  state.plots[plotIdx].plantId = id;
+  lastPlotEmoji[plotIdx] = PLANTS[id].emoji[0];
+  save();
+  updatePlotCard(plotIdx);
+  updatePlantsTab();
+}
+
+function unlockPlot(idx) {
+  if (idx >= MAX_PLOTS) return;
+  if (state.unlockedPlots > idx) return;
+  if (state.unlockedPlots !== idx) return;
+  const cost = PLOT_COSTS[idx];
+  if (state.seeds < cost) return;
+  state.seeds -= cost;
+  state.unlockedPlots = idx + 1;
+  updateQuestsAndAchievements();
+  save();
+  updateHeader();
+  renderGarden();
+  toast(`🌾 Открыта грядка ${idx + 1}!`);
+}
+
+/* ================= PRESTIGE ================= */
+function canPrestige() { return state.runEarnings >= PRESTIGE_THRESHOLD; }
+function prestigeGain() { return Math.floor(state.runEarnings / PRESTIGE_DIVISOR); }
+
+function doPrestige() {
+  if (!canPrestige()) return;
+  if (!confirm(`Престиж сбросит баланс, семена, растения, грядки и навыки. Вы получите ${prestigeGain()} ⭐ (каждая даёт +10% к монетам). Продолжить?`)) return;
+  const gain = prestigeGain();
+  plotTimers.forEach(t => clearTimeout(t));
+  plotTimers = [null, null, null, null];
+
+  state.prestige++;
+  state.prestigePoints += gain;
+  state.balance = START_BALANCE;
+  state.seeds = 0;
+  state.runEarnings = 0;
+  state.unlockedPlots = 1;
+  state.plots = [defaultPlot(), defaultPlot(), defaultPlot(), defaultPlot()];
+  state.unlockedPlants = ['common'];
+  state.skills = { hardiness: 0, yield: 0, selection: 0, insurance: 0, intuition: 0, speed: 0, autoHarvest: 0, autoPlant: 0 };
+  state.quests = {};
+  // keep: achievements, stats, daily, prestige, prestigePoints
+
+  lastPlotEmoji = ['🪴', '🪴', '🪴', '🪴'];
+  bet = 100;
+  save();
+  updateAll();
+  toast(`⭐ Престиж! +${gain} очков, теперь +${Math.round(state.prestigePoints * 10)}% к монетам`, true);
+}
+
+/* ================= DAILY ================= */
+function checkDaily() {
+  const today = new Date().toDateString();
+  if (state.daily.lastClaim === today) return;
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (state.daily.lastClaim === yesterday) state.daily.streak = Math.min(state.daily.streak + 1, 7);
+  else state.daily.streak = 1;
+  state.daily.lastClaim = today;
+
+  const bonusCoins = 100 * state.daily.streak;
+  const bonusSeeds = 10 * state.daily.streak;
+  state.balance += bonusCoins;
+  state.seeds += bonusSeeds;
+  state.stats.totalEarned += bonusCoins;
+  save();
+  updateQuestsAndAchievements();
+  setTimeout(() => toast(`🔥 День ${state.daily.streak}! +${bonusCoins} 💰, +${bonusSeeds} 🌿`, true), 500);
+}
+
+/* ================= UI UPDATE ================= */
+function updateHeader() {
+  $('balance').textContent = Math.round(state.balance);
+  $('seeds').textContent = Math.floor(state.seeds);
+  $('prestigePts').textContent = state.prestigePoints;
+  $('betDisplay').textContent = bet;
+}
+
+function updateAll() {
+  updateHeader();
+  renderGarden();
+  updateSkillsTab();
+  updateGoalsTab();
+  updatePlantsTab();
+  updatePrestigeTab();
+}
+
+/* ---- GARDEN ---- */
+function renderGarden() {
+  const container = $('plotsContainer');
+  container.innerHTML = '';
+  for (let i = 0; i < MAX_PLOTS; i++) {
+    container.appendChild(buildPlotCard(i));
+  }
+  updateAllPlotCards();
+}
+
+function buildPlotCard(idx) {
+  const unlocked = idx < state.unlockedPlots;
+  const card = document.createElement('div');
+  card.className = 'plot-card' + (unlocked ? '' : ' locked');
+  card.dataset.plot = idx;
+
+  if (!unlocked) {
+    const cost = PLOT_COSTS[idx];
+    card.innerHTML = `
+      <div class="plot-header">
+        <span class="plot-title">Грядка ${idx + 1}</span>
+        <span class="plot-event">🔒 Заблокировано</span>
+      </div>
+      <button class="plot-btn unlock" ${state.seeds < cost ? 'disabled' : ''} data-action="unlock" data-idx="${idx}">
+        Открыть за ${cost} 🌿
+      </button>
+    `;
+    return card;
+  }
+
+  card.innerHTML = `
+    <div class="plot-header">
+      <span class="plot-title">Грядка ${idx + 1}</span>
+      <span class="plot-event" data-role="event"></span>
+    </div>
+    <div class="plot-body">
+      <div class="plot-emoji" data-role="emoji">🪴</div>
+      <div class="plot-details">
+        <div class="plot-stage" data-role="stage">Готово к посадке</div>
+        <div class="plot-mult" data-role="mult"></div>
+        <div class="plot-wilt" data-role="wilt"></div>
+      </div>
+    </div>
+    <div class="plot-progress"><div class="plot-progress-fill" data-role="progress" style="width:0%"></div></div>
+    <button class="plot-btn" data-role="btn" data-action="plant" data-idx="${idx}">Посадить</button>
+  `;
+  return card;
+}
+
+function updatePlotCard(idx) {
+  const card = document.querySelector(`[data-plot="${idx}"]`);
+  if (!card) return;
+  if (idx >= state.unlockedPlots) return;
+  const plot = state.plots[idx];
+  const plant = PLANTS[plot.plantId];
+
+  const emojiEl = card.querySelector('[data-role="emoji"]');
+  const stageEl = card.querySelector('[data-role="stage"]');
+  const multEl  = card.querySelector('[data-role="mult"]');
+  const wiltEl  = card.querySelector('[data-role="wilt"]');
+  const eventEl = card.querySelector('[data-role="event"]');
+  const progEl  = card.querySelector('[data-role="progress"]');
+  const btnEl   = card.querySelector('[data-role="btn"]');
+
+  if (plot.planted) {
+    card.classList.add('active');
+    card.classList.remove('wilted');
+    emojiEl.textContent = plant.emoji[plot.stage];
+    stageEl.textContent = plant.stages[plot.stage];
+    const m = effectiveMult(idx);
+    multEl.textContent = m.toFixed(2) + '×';
+    if (state.skills.intuition && plot.stage < plant.wilt.length) {
+      wiltEl.textContent = `⚠️ Риск ${Math.round(effectiveWilt(idx) * 100)}%`;
+    } else {
+      wiltEl.textContent = '';
+    }
+    eventEl.textContent = plot.event ? `${EVENTS[plot.event].emoji} ${EVENTS[plot.event].name}` : '';
+    const pct = (plot.stage / (plant.emoji.length - 1)) * 100;
+    progEl.style.width = pct + '%';
+    btnEl.textContent = `💰 Забрать ${Math.round(bet * m)}`;
+    btnEl.className = 'plot-btn harvest';
+    btnEl.dataset.action = 'harvest';
+    btnEl.disabled = false;
+  } else {
+    card.classList.remove('active');
+    if (lastPlotEmoji[idx] === '🥀') card.classList.add('wilted');
+    else card.classList.remove('wilted');
+    emojiEl.textContent = lastPlotEmoji[idx];
+    stageEl.textContent = lastPlotEmoji[idx] === '🥀' ? 'Растение завяло' : `Готово · ${plant.name}`;
+    multEl.textContent = '';
+    wiltEl.textContent = '';
+    eventEl.textContent = '';
+    progEl.style.width = '0%';
+    if (state.balance < bet) {
+      btnEl.textContent = `💸 Пополнить до ${START_BALANCE}`;
+      btnEl.className = 'plot-btn';
+      btnEl.dataset.action = 'refill';
+      btnEl.disabled = false;
+    } else {
+      btnEl.textContent = `🌱 Посадить (${bet})`;
+      btnEl.className = 'plot-btn';
+      btnEl.dataset.action = 'plant';
+      btnEl.disabled = false;
+    }
+  }
+  // also update plant picker button?
+  updatePlotCardPlantPicker(idx, card);
+}
+
+function updatePlotCardPlantPicker(idx, card) {
+  // add small "change plant" link if not planted
+  const plot = state.plots[idx];
+  if (plot.planted) return;
+  // We'll add a plant selector dropdown below the button if user has >1 plant
+  let picker = card.querySelector('[data-role="picker"]');
+  if (state.unlockedPlants.length > 1) {
+    if (!picker) {
+      picker = document.createElement('select');
+      picker.dataset.role = 'picker';
+      picker.style.cssText = 'width:100%;margin-top:6px;padding:6px;border-radius:8px;background:#1f4a33;color:#c8e6c9;border:1px solid #2e7d52;font-size:11px;';
+      picker.addEventListener('change', e => selectPlant(e.target.value, idx));
+      card.appendChild(picker);
+    }
+    // populate options only if changed
+    const optsKey = state.unlockedPlants.join(',') + '|' + plot.plantId;
+    if (picker.dataset.key !== optsKey) {
+      picker.innerHTML = state.unlockedPlants.map(id => {
+        const p = PLANTS[id];
+        return `<option value="${id}" ${id === plot.plantId ? 'selected' : ''}>${p.emoji[0]} ${p.name}</option>`;
+      }).join('');
+      picker.dataset.key = optsKey;
+    }
+  } else if (picker) {
+    picker.remove();
+  }
+}
+
+function updateAllPlotCards() {
+  for (let i = 0; i < MAX_PLOTS; i++) updatePlotCard(i);
+}
+
+/* ---- SKILLS ---- */
+function updateSkillsTab() {
+  const wrap = $('skillsList');
+  wrap.innerHTML = '';
+  for (const sk of SKILLS) {
+    const lvl = state.skills[sk.id];
+    const isMax = lvl >= sk.max;
+    const cost = isMax ? null : sk.costs[lvl];
+    const canAfford = !isMax && state.seeds >= cost;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-title">${sk.icon} ${sk.name}</div>
+      <div class="card-desc">${sk.desc}</div>
+      <div class="skill-lvl">${Array.from({length: sk.max}, (_, i) => `<div class="lvl-dot ${i < lvl ? 'filled' : ''}"></div>`).join('')}</div>
+      <div class="skill-effect">${sk.effectLabel(lvl)}</div>
+      <div class="skill-row">
+        <span style="font-size:11px;color:#6aa17a;">${isMax ? 'Максимум' : `Следующий: ${cost} 🌿`}</span>
+        <button class="btn-small buy" ${isMax || !canAfford ? 'disabled' : ''} data-skill="${sk.id}">${isMax ? '✅' : 'Купить'}</button>
+      </div>
+    `;
+    wrap.appendChild(card);
+  }
+  wrap.querySelectorAll('button[data-skill]').forEach(b => b.addEventListener('click', () => buySkill(b.dataset.skill)));
+}
+
+/* ---- GOALS (QUESTS + ACHIEVEMENTS) ---- */
+function updateGoalsTab() {
+  const wrap = $('questsList');
+  wrap.innerHTML = '';
+  for (const q of QUESTS) {
+    const status = state.quests[q.id] || 'active';
+    const val = Math.min(state.stats[q.key] || 0, q.target);
+    const pct = Math.round(val / q.target * 100);
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (status === 'claimed') card.style.opacity = '0.45';
+    const rewards = [];
+    if (q.reward.seeds) rewards.push(`<span class="reward-badge">🌿 ${q.reward.seeds}</span>`);
+    if (q.reward.balance) rewards.push(`<span class="reward-badge">💰 ${q.reward.balance}</span>`);
+    card.innerHTML = `
+      <div class="card-title">${status === 'claimed' ? '✅' : status === 'claimable' ? '🎁' : '📜'} ${q.name}</div>
+      <div class="card-desc">${q.desc}</div>
+      <div class="quest-progress ${status !== 'active' ? 'done' : ''}"><div style="width:${pct}%"></div></div>
+      <div class="skill-row">
+        <div>${rewards.join('')}</div>
+        ${status === 'claimable'
+          ? `<button class="btn-small claim" data-quest="${q.id}">Забрать</button>`
+          : status === 'claimed'
+            ? `<span style="font-size:10px;color:#6aa17a;">Получено</span>`
+            : `<span style="font-size:10px;color:#6aa17a;">${val}/${q.target}</span>`}
+      </div>
+    `;
+    wrap.appendChild(card);
+  }
+  wrap.querySelectorAll('button[data-quest]').forEach(b => b.addEventListener('click', () => claimQuest(b.dataset.quest)));
+
+  // Achievements
+  const achWrap = $('achievementsList');
+  achWrap.innerHTML = '';
+  for (const a of ACHIEVEMENTS) {
+    const unlocked = !!state.achievements[a.id];
+    const card = document.createElement('div');
+    card.className = 'ach-card ' + (unlocked ? 'unlocked' : 'locked');
+    card.innerHTML = `
+      <div class="ach-icon">${a.icon}</div>
+      <div>
+        <div class="ach-name">${a.name}</div>
+        <div class="ach-desc">${a.desc}</div>
+      </div>
+    `;
+    achWrap.appendChild(card);
+  }
+}
+
+/* ---- PLANTS ---- */
+function updatePlantsTab() {
+  const wrap = $('plantsList');
+  wrap.innerHTML = '';
+  for (const [id, p] of Object.entries(PLANTS)) {
+    const unlocked = state.unlockedPlants.includes(id);
+    const card = document.createElement('div');
+    card.className = 'card' + (unlocked ? '' : ' plant-locked');
+    const preview = p.emoji.map(e => `<span>${e}</span>`).join('');
+    const minM = p.mults[0].toFixed(2);
+    const maxM = p.mults[p.mults.length - 1].toFixed(2);
+    const minW = Math.round(p.wilt[0] * 100);
+    const maxW = Math.round(p.wilt[p.wilt.length - 1] * 100);
+    card.innerHTML = `
+      <div class="card-title">${p.name} <span class="rarity-badge rarity-${p.rarity}">${p.rarityName}</span></div>
+      <div class="plant-preview">${preview}</div>
+      <div class="plant-stats">
+        <span>📈 ${minM}× → ${maxM}×</span>
+        <span>🥀 ${minW}% → ${maxW}%</span>
+      </div>
+      <div class="skill-row">
+        ${unlocked
+          ? `<span style="font-size:11px;color:#66bb6a;">✅ Открыто</span>`
+          : `<span style="font-size:11px;color:#6aa17a;">${p.cost} 🌿</span>
+             <button class="btn-small buy" ${state.seeds < p.cost ? 'disabled' : ''} data-unlock="${id}">Открыть</button>`}
+      </div>
+    `;
+    wrap.appendChild(card);
+  }
+  wrap.querySelectorAll('button[data-unlock]').forEach(b => b.addEventListener('click', () => unlockPlant(b.dataset.unlock)));
+}
+
+/* ---- PRESTIGE ---- */
+function updatePrestigeTab() {
+  const box = $('prestigeBox');
+  const gain = prestigeGain();
+  const eligible = canPrestige();
+  const boostPct = Math.round(state.prestigePoints * 10);
+  box.innerHTML = `
+    <div class="prestige-box">
+      <div class="prestige-title">⭐ Садовый опыт</div>
+      <div class="prestige-num">${state.prestigePoints}</div>
+      <div class="prestige-info">
+        Каждое очко даёт <b>+10%</b> к монетам.<br>
+        Сейчас: <b>+${boostPct}%</b><br>
+        Престижей: ${state.prestige}<br><br>
+        Заработано в этом забеге: <b>${Math.round(state.runEarnings)}</b> / ${PRESTIGE_THRESHOLD} 💰
+      </div>
+      <div class="prestige-info">
+        ${eligible ? `Вы получите <b>+${gain} ⭐</b>` : `Нужно заработать ещё ${Math.max(0, PRESTIGE_THRESHOLD - Math.round(state.runEarnings))} 💰`}
+      </div>
+      <button class="btn-prestige" ${eligible ? '' : 'disabled'} id="prestigeBtn">
+        ${eligible ? `⭐ Престиг (+${gain})` : '🔒 Недоступно'}
+      </button>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 Статистика</div>
+      <div class="card-desc" style="margin-bottom:0;">
+        Урожаев: ${state.stats.totalHarvests}<br>
+        Заработано всего: ${Math.round(state.stats.totalEarned)} 💰<br>
+        Семян собрано: ${state.stats.totalSeeds} 🌿<br>
+        Макс. множитель: ${state.stats.maxMultiplier.toFixed(2)}×<br>
+        Увяданий: ${state.stats.totalWilted}<br>
+        Дней подряд: ${state.daily.streak} 🔥<br>
+        Престижей: ${state.prestige}
+      </div>
+    </div>
+  `;
+  const btn = $('prestigeBtn');
+  if (btn) btn.addEventListener('click', doPrestige);
+}
+
+/* ================= EVENTS ================= */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    $('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'skills') updateSkillsTab();
+    if (tab.dataset.tab === 'goals') updateGoalsTab();
+    if (tab.dataset.tab === 'plants') updatePlantsTab();
+    if (tab.dataset.tab === 'prestige') updatePrestigeTab();
+  });
+});
+
+document.querySelectorAll('.bet-bar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const delta = parseInt(btn.dataset.bet, 10);
+    const maxBet = Math.max(state.balance, MIN_BET);
+    bet = Math.max(MIN_BET, Math.min(maxBet, bet + delta));
+    updateHeader();
+    updateAllPlotCards();
+  });
+});
+
+$('plantAllBtn').addEventListener('click', () => {
+  for (let i = 0; i < state.unlockedPlots; i++) {
+    if (!state.plots[i].planted && state.balance >= bet) plantPlot(i);
+  }
+});
+
+$('harvestAllBtn').addEventListener('click', () => {
+  for (let i = 0; i < state.unlockedPlots; i++) {
+    if (state.plots[i].planted) harvestPlot(i);
+  }
+});
+
+document.body.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const idx = parseInt(btn.dataset.idx, 10);
+  if (action === 'plant') plantPlot(idx);
+  else if (action === 'harvest') harvestPlot(idx);
+  else if (action === 'refill') {
+    state.balance = START_BALANCE;
+    save(); updateAll();
+  } else if (action === 'unlock') unlockPlot(idx);
+});
+
+/* ================= INIT ================= */
+load();
+checkDaily();
+updateAll();
+</script>
+</body>
+</html>
